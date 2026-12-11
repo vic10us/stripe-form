@@ -1,0 +1,68 @@
+{
+  "name": "@vic10us/stripe-form",
+  "version": "2.0.0",
+  "description": "Zero-dependency web components for collecting a card with Stripe Elements: an add-card dialog and a saved-card preview",
+  "keywords": [
+    "web-components",
+    "custom-element",
+    "stripe",
+    "stripe-elements",
+    "credit-card",
+    "payment-method",
+    "form-associated"
+  ],
+  "homepage": "https://github.com/vic10us/stripe-form",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vic10us/stripe-form.git"
+  },
+  "author": "Keith Hill <keith@dexs.ca>",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "unpkg": "./dist/stripe-form.min.js",
+  "jsdelivr": "./dist/stripe-form.min.js",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./stripe-card-preview": {
+      "types": "./dist/stripe-card-preview.d.ts",
+      "default": "./dist/stripe-card-preview.js"
+    },
+    "./min": "./dist/stripe-form.min.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": true,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^20.19.0 || >=22.12.0",
+      "onFail": "error"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "^4.1.12",
+    "playwright": "^1.66.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^4.1.12"
+  }
+}

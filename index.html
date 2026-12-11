@@ -1,14 +1,272 @@
 <!doctype html>
-
-<html>
+<html lang="en">
   <head>
-    <title>stripe-form</title>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <script src="../webcomponentsjs/webcomponents-lite.js"></script>
-    <link rel="import" href="../iron-component-page/iron-component-page.html">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>stripe-form: add-card web component for Stripe Elements</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" src="/src/index.ts"></script>
+    <style>
+      :root {
+        --paper: #eef1f4;
+        --panel: #ffffff;
+        --ink: #17202b;
+        --ink-soft: #55606e;
+        --rule: #d5dbe2;
+        --code-bg: #17202b;
+        --code-ink: #dfe6ee;
+        --sans: "Instrument Sans", system-ui, sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, monospace;
+        color-scheme: light;
+      }
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 400 1rem/1.55 var(--sans);
+      }
+      a { color: inherit; text-underline-offset: 0.2em; }
+      :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+      code { font-family: var(--mono); font-size: 0.88em; }
+
+      .page { width: min(100% - 2.5rem, 72rem); margin: 0 auto; padding-block: 2.5rem 4rem; }
+
+      header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+      header.top h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
+      header.top nav { display: flex; gap: 1.25rem; font-size: 0.95rem; }
+      .lede { max-width: 60ch; margin: 0.75rem 0 2rem; color: var(--ink-soft); font-size: 1.05rem; }
+
+      .grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+      .stack { display: grid; gap: 1.5rem; }
+
+      .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; }
+      .panel > header { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--rule); }
+      .panel > header h2 { margin: 0; font-size: 1.05rem; font-weight: 600; }
+      .panel > header p { margin: 0.2rem 0 0; color: var(--ink-soft); font-size: 0.92rem; }
+      .panel .body { padding: 1.4rem; display: grid; gap: 1.25rem; }
+
+      .billing .row-label { display: block; font-weight: 500; margin-bottom: 0.45rem; }
+      .billing .hint { margin: 0.45rem 0 0; color: var(--ink-soft); font-size: 0.88rem; }
+      .billing .submit-row { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+      .btn {
+        padding: 0.6rem 1.1rem;
+        border: 0;
+        border-radius: 8px;
+        background: var(--ink);
+        color: #fff;
+        font: 500 0.95rem/1 var(--sans);
+        cursor: pointer;
+      }
+      .result { margin: 0; color: var(--ink-soft); font-size: 0.92rem; }
+      .result code { color: var(--ink); }
+
+      .settings .field { display: grid; gap: 0.35rem; }
+      .settings .field > label, .settings legend, .settings .label { font-weight: 500; font-size: 0.95rem; }
+      .settings small { color: var(--ink-soft); font-size: 0.85rem; }
+      input[type="text"] {
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        border: 1px solid var(--rule);
+        border-radius: 8px;
+        font: 400 0.9rem var(--mono);
+        color: var(--ink);
+        background: #fbfcfd;
+      }
+      fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+      .radios { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+      .radios label, .check { display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; }
+      .inline { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+      input[type="color"] { width: 2.4rem; height: 1.8rem; padding: 0; border: 1px solid var(--rule); border-radius: 6px; background: none; }
+
+      .tests { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; font-size: 0.9rem; }
+
+      .log {
+        margin: 0;
+        min-height: 12rem;
+        max-height: 28rem;
+        overflow: auto;
+        padding: 1rem 1.2rem;
+        background: var(--code-bg);
+        color: var(--code-ink);
+        border-radius: 0 0 12px 12px;
+        font: 400 0.8rem/1.6 var(--mono);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .log:empty::before { content: "Events will appear here."; opacity: 0.55; }
+      .log .ev { color: #8fd3ff; }
+      .panel.events > header { display: flex; justify-content: space-between; align-items: center; }
+      .clear-log { border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 0.9rem; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+
+      .usage { margin-top: 1.5rem; }
+      .usage pre {
+        margin: 0;
+        padding: 1.1rem 1.4rem;
+        overflow-x: auto;
+        background: var(--code-bg);
+        color: var(--code-ink);
+        border-radius: 0 0 12px 12px;
+        font: 400 0.85rem/1.65 var(--mono);
+      }
+
+      @media (max-width: 56rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+    </style>
   </head>
   <body>
-    <iron-component-page src="elements.html"></iron-component-page>
+    <div class="page">
+      <header class="top">
+        <h1>&lt;stripe-form&gt;</h1>
+        <nav aria-label="Project links">
+          <a href="https://github.com/vic10us/stripe-form">GitHub</a>
+          <a href="https://www.npmjs.com/package/@vic10us/stripe-form">npm</a>
+        </nav>
+      </header>
+      <p class="lede">
+        An add-card button and dialog backed by Stripe Elements. Card numbers are typed into Stripe's own field,
+        so they never reach your page. You get back a PaymentMethod or Token id, ready for your server.
+      </p>
+
+      <div class="grid">
+        <div class="stack">
+          <section class="panel billing" aria-labelledby="billing-h">
+            <header>
+              <h2 id="billing-h">Billing details</h2>
+              <p>An ordinary HTML form. The component is a form field named <code>payment_method</code>.</p>
+            </header>
+            <form class="body" id="billing-form">
+              <div>
+                <span class="row-label" id="card-label">Payment card</span>
+                <stripe-form id="sf" name="payment_method" required aria-labelledby="card-label"></stripe-form>
+                <p class="hint">Required. The form won't submit until a card is added.</p>
+              </div>
+              <div class="submit-row">
+                <button class="btn" type="submit">Save billing details</button>
+                <p class="result" id="result" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="settings-h">
+            <header>
+              <h2 id="settings-h">Settings</h2>
+              <p>Use a test-mode key. It is kept in this browser's local storage only.</p>
+            </header>
+            <div class="body settings">
+              <div class="field">
+                <label for="pk">Stripe publishable key</label>
+                <input id="pk" type="text" placeholder="pk_test_…" spellcheck="false" autocomplete="off" />
+                <small>Find it in the Stripe Dashboard under Developers, API keys.</small>
+              </div>
+              <fieldset>
+                <legend>Create</legend>
+                <div class="radios">
+                  <label><input type="radio" name="mode" value="payment-method" checked /> PaymentMethod (<code>pm_…</code>)</label>
+                  <label><input type="radio" name="mode" value="token" /> Legacy token (<code>tok_…</code>)</label>
+                </div>
+              </fieldset>
+              <div class="inline">
+                <label class="check"><input type="checkbox" id="postal" /> Hide postal code</label>
+                <label class="check"><input type="checkbox" id="disabled" /> Disabled</label>
+                <label class="check">Accent <input type="color" id="accent" value="#0570de" /></label>
+              </div>
+              <div class="field">
+                <span class="label">Test cards</span>
+                <ul class="tests">
+                  <li><code>4242 4242 4242 4242</code> succeeds</li>
+                  <li><code>4000 0000 0000 0002</code> is declined</li>
+                  <li><code>3782 822463 10005</code> American Express</li>
+                </ul>
+                <small>Use any future expiry date and any CVC.</small>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel events" aria-labelledby="events-h">
+          <header>
+            <h2 id="events-h">Events</h2>
+            <button class="clear-log" type="button" id="clear-log">Clear</button>
+          </header>
+          <pre class="log" id="log"></pre>
+        </section>
+      </div>
+
+      <section class="panel usage" aria-labelledby="usage-h">
+        <header>
+          <h2 id="usage-h">Markup for this setup</h2>
+        </header>
+        <pre id="usage"></pre>
+      </section>
+    </div>
+
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      const sf = $('sf');
+      const log = $('log');
+
+      // Settings
+      const pk = $('pk');
+      pk.value = localStorage.getItem('stripe-form-demo-pk') ?? '';
+      const applyKey = () => {
+        const key = pk.value.trim();
+        localStorage.setItem('stripe-form-demo-pk', key);
+        if (key) sf.setAttribute('stripe-publishable-key', key);
+        else sf.removeAttribute('stripe-publishable-key');
+        renderUsage();
+      };
+      pk.addEventListener('change', applyKey);
+
+      document.querySelectorAll('input[name="mode"]').forEach((r) =>
+        r.addEventListener('change', () => {
+          sf.mode = r.value;
+          sf.removeCard();
+          renderUsage();
+        }),
+      );
+      $('postal').addEventListener('change', (e) => { sf.hidePostalCode = e.target.checked; renderUsage(); });
+      $('disabled').addEventListener('change', (e) => { sf.disabled = e.target.checked; renderUsage(); });
+      $('accent').addEventListener('input', (e) => { sf.style.setProperty('--stripe-form-accent', e.target.value); renderUsage(); });
+
+      // Events
+      const write = (name, detail) => {
+        const line = document.createElement('div');
+        const ev = Object.assign(document.createElement('span'), { className: 'ev', textContent: name });
+        line.append(ev, ' ' + JSON.stringify(detail, null, 2));
+        log.prepend(line);
+      };
+      for (const name of ['stripe-card-added', 'stripe-card-removed', 'stripe-card-error']) {
+        sf.addEventListener(name, (e) => write(name, e.detail));
+      }
+      $('clear-log').addEventListener('click', () => (log.textContent = ''));
+
+      // Form
+      $('billing-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(e.target));
+        const result = $('result');
+        result.textContent = 'Would submit ';
+        result.append(Object.assign(document.createElement('code'), { textContent: JSON.stringify(data) }));
+      });
+
+      // Usage snippet
+      function renderUsage() {
+        const attrs = [`stripe-publishable-key="${pk.value.trim() || 'pk_test_…'}"`, 'name="payment_method"', 'required'];
+        if (sf.mode === 'token') attrs.push('mode="token"');
+        if (sf.hidePostalCode) attrs.push('hide-postal-code');
+        if (sf.disabled) attrs.push('disabled');
+        const accent = $('accent').value;
+        const style = accent.toLowerCase() !== '#0570de' ? `\n    style="--stripe-form-accent: ${accent}"` : '';
+        $('usage').textContent =
+          `<script type="module" src="https://cdn.jsdelivr.net/npm/@vic10us/stripe-form@2/dist/stripe-form.min.js"><\/script>\n\n` +
+          `<form method="post" action="/billing">\n  <stripe-form\n    ${attrs.join('\n    ')}${style}\n  ></stripe-form>\n  <button>Save</button>\n</form>`;
+      }
+      applyKey();
+    </script>
   </body>
 </html>
