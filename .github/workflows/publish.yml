@@ -11,6 +11,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,7 +20,20 @@ jobs:
           registry-url: https://registry.npmjs.org
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium # tests run in real Chromium
+      # Tests run in real Chromium. No cache here: the release job always installs fresh.
+      - name: Install Chromium for tests
+        timeout-minutes: 16
+        run: |
+          # Retry: apt/CDN downloads occasionally stall on hosted runners.
+          for attempt in 1 2 3; do
+            if [ "false" = "true" ]; then
+              timeout 300 npx playwright install-deps chromium && exit 0
+            else
+              timeout 300 npx playwright install --with-deps --only-shell chromium && exit 0
+            fi
+            echo "::warning::Chromium install attempt $attempt failed or stalled; retrying"
+          done
+          exit 1
       - name: Check tag matches package.json version
         run: |
           version="$(node -p "require('./package.json').version")"
