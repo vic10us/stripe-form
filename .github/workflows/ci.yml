@@ -8,6 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -15,7 +16,26 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium # tests run in real Chromium
+      # Tests run in real Chromium. Cache the browser download between runs.
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium for tests
+        timeout-minutes: 16
+        run: |
+          # Retry: apt/CDN downloads occasionally stall on hosted runners.
+          for attempt in 1 2 3; do
+            if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+              timeout 300 npx playwright install-deps chromium && exit 0
+            else
+              timeout 300 npx playwright install --with-deps --only-shell chromium && exit 0
+            fi
+            echo "::warning::Chromium install attempt $attempt failed or stalled; retrying"
+          done
+          exit 1
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
