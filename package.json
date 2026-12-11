@@ -1,6 +1,6 @@
 {
   "name": "@vic10us/stripe-form",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Zero-dependency web components for collecting a card with Stripe Elements: an add-card dialog and a saved-card preview",
   "keywords": [
     "web-components",
