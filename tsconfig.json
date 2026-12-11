@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["vitest/globals", "@vitest/browser-playwright"]
   },
-  "include": ["src", "test", "vite.config.ts"]
+  "include": ["src", "test", "demo", "vite.config.ts"]
 }

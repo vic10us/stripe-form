@@ -25,6 +25,7 @@
         color-scheme: light;
       }
       *, *::before, *::after { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
         margin: 0;
         background: var(--paper);
@@ -155,13 +156,21 @@
           <section class="panel" aria-labelledby="settings-h">
             <header>
               <h2 id="settings-h">Settings</h2>
-              <p>Use a test-mode key. It is kept in this browser's local storage only.</p>
+              <p>Try it with a mock, or with your Stripe test account.</p>
             </header>
             <div class="body settings">
-              <div class="field">
+              <fieldset>
+                <legend>Stripe</legend>
+                <div class="radios">
+                  <label><input type="radio" name="backend" value="mock" checked /> Mock (no account needed)</label>
+                  <label><input type="radio" name="backend" value="real" /> Real Stripe, test mode</label>
+                </div>
+                <small id="backend-note"></small>
+              </fieldset>
+              <div class="field" id="pk-field">
                 <label for="pk">Stripe publishable key</label>
                 <input id="pk" type="text" placeholder="pk_test_…" spellcheck="false" autocomplete="off" />
-                <small>Find it in the Stripe Dashboard under Developers, API keys.</small>
+                <small>Find it in the Stripe Dashboard under Developers, API keys. It is kept in this browser's local storage only.</small>
               </div>
               <fieldset>
                 <legend>Create</legend>
@@ -182,7 +191,7 @@
                   <li><code>4000 0000 0000 0002</code> is declined</li>
                   <li><code>3782 822463 10005</code> American Express</li>
                 </ul>
-                <small>Use any future expiry date and any CVC.</small>
+                <small>Use any future expiry date and any CVC. They work in both modes.</small>
               </div>
             </div>
           </section>
@@ -206,6 +215,7 @@
     </div>
 
     <script type="module">
+      import { createMockStripe } from '/demo/mock-stripe.ts';
       const $ = (id) => document.getElementById(id);
       const sf = $('sf');
       const log = $('log');
@@ -221,6 +231,26 @@
         renderUsage();
       };
       pk.addEventListener('change', applyKey);
+
+      // Mock or real Stripe
+      const mock = createMockStripe();
+      const notes = {
+        mock: 'The card field and Stripe responses are simulated in this page. Nothing is sent anywhere.',
+        real: 'Uses Stripe.js with your test key. Test-mode cards are never charged.',
+      };
+      const setBackend = (value) => {
+        localStorage.setItem('stripe-form-demo-backend', value);
+        $('pk-field').hidden = value !== 'real';
+        $('backend-note').textContent = notes[value];
+        sf.removeCard();
+        sf.close();
+        sf.stripe = value === 'mock' ? mock : null;
+        renderUsage();
+      };
+      document.querySelectorAll('input[name="backend"]').forEach((r) => {
+        r.checked = r.value === (localStorage.getItem('stripe-form-demo-backend') ?? 'mock');
+        r.addEventListener('change', () => setBackend(r.value));
+      });
 
       document.querySelectorAll('input[name="mode"]').forEach((r) =>
         r.addEventListener('change', () => {
@@ -267,6 +297,7 @@
           `<form method="post" action="/billing">\n  <stripe-form\n    ${attrs.join('\n    ')}${style}\n  ></stripe-form>\n  <button>Save</button>\n</form>`;
       }
       applyKey();
+      setBackend(document.querySelector('input[name="backend"]:checked').value);
     </script>
   </body>
 </html>
