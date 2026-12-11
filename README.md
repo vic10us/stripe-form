@@ -218,6 +218,8 @@ npm run build      # dist/: ESM + .d.ts + minified bundle
 
 Publishing is done by GitHub Actions (`.github/workflows/publish.yml`) through npm trusted publishing, so no npm token is stored in the repo.
 
+Trusted publishing is configured once per package on npm (package Settings → Trusted publishing, or `npm trust github @vic10us/stripe-form --repo vic10us/stripe-form --file publish.yml`). The package must already exist on npm, so the very first version is published by hand with `npm publish`.
+
 ```sh
 npm version minor            # or patch / major: bumps package.json, commits, tags
 git push --follow-tags
